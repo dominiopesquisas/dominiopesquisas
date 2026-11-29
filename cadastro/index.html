@@ -54,6 +54,28 @@
           </div>
         </div>
 
+        <!-- pesquisa com as perguntas pelo link: quem já tem cadastro continua com o WhatsApp e a data de nascimento -->
+        <section class="continuar" id="continuar" hidden aria-labelledby="continuar-titulo">
+          <h2 id="continuar-titulo">Já se inscreveu antes? Continue sua inscrição</h2>
+          <p class="hint">Use o WhatsApp e a data de nascimento do seu cadastro. Você confere o que já informou e responde só o que falta.</p>
+          <form id="form-continuar" novalidate>
+            <div class="grid grid-2">
+              <div class="field">
+                <label for="c-telefone">WhatsApp com DDD</label>
+                <input class="input" id="c-telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999">
+              </div>
+              <div class="field">
+                <label for="c-nascimento">Data de nascimento</label>
+                <input class="input" id="c-nascimento" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="bday">
+              </div>
+            </div>
+            <p class="continuar-erro" id="continuar-erro" role="alert" hidden></p>
+            <p class="continuar-info" id="continuar-info" role="status" hidden></p>
+            <button class="btn btn--primary" type="submit" id="btn-continuar">Continuar minha inscrição</button>
+          </form>
+          <p class="continuar-ou">Primeira vez por aqui? Preencha o formulário abaixo.</p>
+        </section>
+
         <div class="alert alert--error" id="alerta" role="alert">
           <svg aria-hidden="true"><use href="../assets/img/icons.svg#i-alert"></use></svg>
           <div id="alerta-texto"></div>

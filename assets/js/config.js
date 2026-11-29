@@ -11,6 +11,7 @@
     sistema: sistema,
     endpoint: sistema + '/api/publico/cadastro',
     projeto: sistema + '/api/publico/projeto/',
+    continuar: sistema + '/api/publico/continuar', // "Já se inscreveu antes? Continue sua inscrição"
     projetos: sistema + '/api/publico/projetos',
     formulario: sistema + '/api/publico/formulario',
     grupoWhatsapp: (location.pathname.indexOf('/cadastro') >= 0 ? '../' : '') + 'grupowhatsapp/',

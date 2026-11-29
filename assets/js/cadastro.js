@@ -295,10 +295,11 @@
     if (projeto && !form.hidden) {
       $('nome-projeto').textContent = projeto.titulo + (projeto.local ? ' (' + projeto.local + ')' : '');
       $('banner-projeto').hidden = false;
-      // só o "link com o questionário" (o sistema manda comQuestionario): avisa as duas partes e o botão diz para onde vai.
-      // O link de sempre da pesquisa não recebe esse campo e fica exatamente como era.
+      // pesquisa com as perguntas pelo link (o sistema manda comQuestionario): avisa as duas partes e o botão diz para onde vai.
+      // Pesquisa por telefone (só as datas no formulário) e cadastro geral não recebem esse campo.
       if (projeto.comQuestionario === true) {
         $('aviso-duas-partes').hidden = false;
+        $('continuar').hidden = !CONFIG.continuar; // quem já tem cadastro continua com o WhatsApp e a data de nascimento
         btn.firstChild.nodeValue = btn.firstChild.nodeValue.replace('Enviar cadastro', 'Enviar e ir para as perguntas');
         btnHTML = btn.innerHTML;
       }
@@ -344,6 +345,54 @@
       mostrarBanner();
     });
   }
+
+  /* ---------- "Já se inscreveu antes? Continue sua inscrição" ----------
+     O sistema confere o WhatsApp e a data de nascimento e devolve o link do convite da pessoa nesta pesquisa
+     (as perguntas, com o que ela já informou). Dados errados: a mensagem do sistema, sempre a mesma. */
+  var cTel = $('c-telefone'), cNasc = $('c-nascimento'), cErro = $('continuar-erro'), cBtn = $('btn-continuar');
+  cTel.addEventListener('input', function () {
+    var d = cTel.value.replace(/\D/g, '').slice(0, 11);
+    cTel.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length > 10 ? 7 : 6) + '-' + d.slice(d.length > 10 ? 7 : 6)
+      : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d;
+  });
+  cNasc.addEventListener('input', function () {
+    var d = cNasc.value.replace(/\D/g, '').slice(0, 8);
+    cNasc.value = d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+  });
+  function erroContinuar(txt, campo) {
+    cErro.textContent = txt; cErro.hidden = !txt;
+    $('continuar-info').hidden = true;
+    [cTel, cNasc].forEach(function (x) { x.setAttribute('aria-invalid', x === campo ? 'true' : 'false'); });
+    if (campo) campo.focus();
+  }
+  $('form-continuar').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var tel = cTel.value.replace(/\D/g, ''), iso = nascimentoISO(cNasc.value);
+    if (tel.length < 10) return erroContinuar('Informe o WhatsApp com DDD, por exemplo: (41) 99999-9999.', cTel);
+    if (!iso) return erroContinuar('Digite a data de nascimento assim: 25/03/1980.', cNasc);
+    erroContinuar('');
+    var original = cBtn.textContent;
+    cBtn.disabled = true; cBtn.textContent = 'Procurando…';
+    fetch(CONFIG.continuar, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ projeto: projetoId, telefone: tel, nascimento: iso }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok && res.convite) { cBtn.textContent = 'Abrindo…'; location.assign(res.convite); return; }
+        // já respondeu (ou está adiante): o sistema manda só a situação, como no app
+        if (res && res.ok && res.situacao) {
+          erroContinuar('');
+          $('continuar-info').textContent = res.situacao.titulo + '. ' + res.situacao.texto;
+          $('continuar-info').hidden = false;
+          cBtn.disabled = false; cBtn.textContent = original;
+          return;
+        }
+        erroContinuar((res && res.erro) || 'Não deu para continuar agora. Tente de novo.');
+        cBtn.disabled = false; cBtn.textContent = original;
+      })
+      .catch(function () {
+        erroContinuar('Não conseguimos falar com o sistema agora. Verifique sua internet e tente de novo.');
+        cBtn.disabled = false; cBtn.textContent = original;
+      });
+  });
 
   /* ---------- Montagem dos dados ---------- */
   function dados() {
@@ -395,6 +444,7 @@
     res = res || {};
     form.hidden = true;
     $('banner-projeto').hidden = true;
+    $('continuar').hidden = true;
     esconderAlerta();
     var primeiro = (nome || '').split(' ')[0] || '';
     var msg = $('msg-sucesso');
