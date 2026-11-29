@@ -373,8 +373,22 @@
     erroContinuar('');
     var original = cBtn.textContent;
     cBtn.disabled = true; cBtn.textContent = 'Procurando…';
-    fetch(CONFIG.continuar, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ projeto: projetoId, telefone: tel, nascimento: iso }) })
-      .then(function (r) { return r.json(); })
+    var corpo = JSON.stringify({ projeto: projetoId, telefone: tel, nascimento: iso });
+    // sistema sobrecarregado ou internet oscilando: espera até 30 s e tenta mais uma vez sozinho (só quando não houve
+    // resposta do sistema; quando ele responde um erro, a mensagem dele aparece na hora)
+    function pedir(tentativa) {
+      var ctrl = 'AbortController' in window ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
+      return fetch(CONFIG.continuar, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpo, signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { clearTimeout(timer); return res; }, function (err) {
+          clearTimeout(timer);
+          if (tentativa >= 2) throw err;
+          cBtn.textContent = 'Tentando de novo…';
+          return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return pedir(tentativa + 1); });
+        });
+    }
+    pedir(1)
       .then(function (res) {
         if (res && res.ok && res.convite) { cBtn.textContent = 'Abrindo…'; location.assign(res.convite); return; }
         // já respondeu (ou está adiante): o sistema manda só a situação, como no app
