@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://servicodados.ibge.gov.br">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css?v=2026-12-01">
 </head>
 <body>
   <a class="skip-link" href="#form-cadastro">Pular para o formulário</a>
@@ -357,9 +357,10 @@
 
           <div class="field" style="margin-bottom:24px">
             <label class="consent">
-              <input type="checkbox" id="consentimento" name="consentimento" value="Sim" required data-msg="Para continuar, é preciso concordar.">
+              <!-- mudou o texto abaixo? mude o data-termo aqui e acrescente a versão no sistema (TERMOS_DO_SITE, src/candidatos.js) -->
+              <input type="checkbox" id="consentimento" name="consentimento" value="Sim" required data-termo="whatsapp-2026-12" data-msg="Para continuar, é preciso concordar.">
               <p>Concordo que a <strong>Domínio Pesquisas</strong> use meus dados para me selecionar e convidar para pesquisas remuneradas, conforme a
-                <a href="../privacidade/" target="_blank" rel="noopener">política de privacidade</a>. Posso pedir a exclusão dos meus dados a qualquer momento.</p>
+                <a href="../privacidade/" target="_blank" rel="noopener">política de privacidade</a>, e <strong>aceito receber mensagens da Domínio Pesquisas no meu WhatsApp</strong> sobre convites, vagas, horários e lembretes das pesquisas. Posso pedir para parar de receber as mensagens ou para excluir meus dados a qualquer momento.</p>
             </label>
             <span class="error-msg"></span>
           </div>
@@ -381,19 +382,21 @@
           <div class="success-icon"><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-check"></use></svg></div>
           <h2 id="sucesso-titulo">Cadastro recebido!</h2>
           <p id="msg-sucesso">Obrigado, <span id="primeiro-nome"></span>. Vamos analisar seu perfil e entraremos em contato quando houver uma pesquisa para você. Enquanto isso, entre no nosso grupo do WhatsApp para acompanhar as novidades.</p>
-          <div class="hero-actions" id="passo-pesquisa" hidden>
-            <a class="btn btn--primary" id="link-convite" href="#">
+          <!-- falta uma etapa da pesquisa (perguntas ou datas): é o botão principal; os avisos o convite pede depois -->
+          <div class="success-passo" id="passo-pesquisa" hidden>
+            <a class="btn btn--primary btn--lg btn--block" id="link-convite" href="#">
               <svg aria-hidden="true"><use id="icone-convite" href="../assets/img/icons.svg#i-clipboard"></use></svg><span id="rotulo-convite">Responder as perguntas da pesquisa</span></a>
           </div>
-          <div class="hero-actions" id="passo-app" hidden>
-            <a class="btn btn--outline" id="link-app" href="#" target="_blank" rel="noopener">
-              <svg aria-hidden="true"><use href="../assets/img/icons.svg#i-phone"></use></svg>Abrir o app da Domínio</a>
+          <!-- nada pendente: ligar os avisos no app (no computador, mandar o link para o celular) -->
+          <div class="success-passo" id="passo-avisos" hidden>
+            <a class="btn btn--primary btn--lg btn--block" id="link-avisos" href="#">
+              <svg aria-hidden="true"><use id="icone-avisos" href="../assets/img/icons.svg#i-bell"></use></svg><span id="rotulo-avisos">Ligar os avisos no celular</span></a>
+            <p class="success-dica" id="dica-avisos"></p>
           </div>
-          <p class="small" id="dica-app" hidden>No app você acompanha seus convites e recebe os avisos das pesquisas no celular. Guarde o link: ele é só seu.</p>
-          <div class="hero-actions">
-            <a class="btn btn--primary" id="link-grupo" href="../grupowhatsapp/" target="_blank" rel="noopener">
+          <div class="success-resto">
+            <a class="btn btn--outline btn--lg btn--block" id="link-grupo" href="../grupowhatsapp/" target="_blank" rel="noopener">
               <svg aria-hidden="true"><use href="../assets/img/icons.svg#i-whatsapp"></use></svg>Entrar no grupo do WhatsApp</a>
-            <a class="btn btn--outline" href="../">Voltar ao site</a>
+            <a class="success-voltar" href="../">Voltar ao site</a>
           </div>
         </div>
       </div>
@@ -413,6 +416,6 @@
   <script src="../assets/js/projetos.js"></script>
   <script src="../assets/js/bairros.js"></script>
   <script src="../assets/js/site.js"></script>
-  <script src="../assets/js/cadastro.js"></script>
+  <script src="../assets/js/cadastro.js?v=2026-12-01"></script>
 </body>
 </html>

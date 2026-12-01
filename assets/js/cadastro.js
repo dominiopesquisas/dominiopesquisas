@@ -442,6 +442,8 @@
       telefone: g('telefone'),
       email: g('email').toLowerCase(),
       consentimento: g('consentimento') === 'Sim' ? 'Sim' : 'Não',
+      // a versão do texto que a pessoa leu e marcou (o sistema guarda junto do aceite)
+      termo: $('consentimento').getAttribute('data-termo') || undefined,
       website: (document.getElementById('website').value || ''),
       origem: location.href,
       // pesquisa por telefone: as datas em que a pessoa pode (sem o bloco, o campo não vai e o convite pede as datas)
@@ -454,7 +456,42 @@
   /* ---------- Envio ---------- */
   var btn = $('btn-enviar');
   var btnHTML = btn.innerHTML;
-  function sucesso(nome, res) {
+  var UA = navigator.userAgent || '';
+  var IPHONE = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  var CELULAR = IPHONE || /android|mobi/i.test(UA);
+  var CHAMADA_AVISOS = 'Falta só um passo: ligue os avisos para saber na hora se tiver uma vaga para você.';
+  /**
+   * O botão dos avisos no fim do cadastro (nada pendente na pesquisa). Cadastro novo: o link pessoal do app, na mesma aba
+   * (o app mostra o pedido antes de tudo); no computador, a pessoa manda o link para o próprio WhatsApp. Quem já tinha
+   * cadastro não recebe o link (pode ser outra pessoa com o telefone): o botão abre o app sem ele, que só reconhece o
+   * celular onde o app já foi aberto; senão, oferece pedir o link pelo WhatsApp. "de=site" é só para a contagem.
+   */
+  function mostrarAvisos(res, telefone) {
+    var passo = $('passo-avisos');
+    if (!passo || res.convite || (res.novo !== false && !res.app)) return false;
+    if (res.novo === false && (!CELULAR || !CONFIG.sistema)) return false;
+    var link = $('link-avisos'), dica = $('dica-avisos');
+    if (res.novo === false) {
+      link.href = CONFIG.sistema + '/app/?de=site';
+      dica.textContent = 'Se o app não reconhecer este celular, peça o seu link pelo WhatsApp.';
+    } else if (CELULAR) {
+      link.href = res.app + '&de=site';
+      dica.textContent = IPHONE ? 'Abre o app da Domínio, que mostra como ligar: são 3 toques.' : 'Abre o app da Domínio nesta mesma página. Não precisa instalar nada.';
+    } else {
+      var fone = String(telefone || '').replace(/\D/g, '');
+      if (fone.length <= 11) fone = '55' + fone;
+      var mensagem = 'Meu link do app da Domínio Pesquisas (é só meu): ' + res.app + '&de=site\n\nAbra este link no celular e toque em "Ligar os avisos".';
+      link.href = 'https://api.whatsapp.com/send?phone=' + fone + '&text=' + encodeURIComponent(mensagem);
+      link.target = '_blank'; link.rel = 'noopener';
+      $('rotulo-avisos').textContent = 'Mandar o link para o meu celular';
+      $('icone-avisos').setAttribute('href', '../assets/img/icons.svg#i-whatsapp');
+      dica.textContent = 'Abre o WhatsApp com a mensagem para ' + telefone + ': confira o número e envie. Depois, abra o link no celular e toque em "Ligar os avisos".';
+    }
+    passo.hidden = false;
+    return true;
+  }
+
+  function sucesso(nome, res, telefone) {
     res = res || {};
     form.hidden = true;
     $('banner-projeto').hidden = true;
@@ -464,6 +501,7 @@
     var msg = $('msg-sucesso');
     $('secao-datas').hidden = true;
     var obrigado = 'Obrigado' + (primeiro ? ', ' + primeiro : '') + '! ';
+    if (res.projeto) $('sucesso-titulo').textContent = 'Inscrição recebida!';
     // já tinha cadastro: o cadastro não é trocado sozinho (a equipe confere o que veio diferente); sem links pessoais na tela
     if (res.novo === false) {
       var jaTinha = obrigado + 'Você já tinha cadastro com a gente; se algum dado mudou, a nossa equipe confere. ';
@@ -500,7 +538,10 @@
       }
       $('passo-pesquisa').hidden = false;
     }
-    if (res.app) { $('link-app').href = res.app; $('passo-app').hidden = false; $('dica-app').hidden = false; }
+    if (mostrarAvisos(res, telefone) && res.novo !== false) {
+      // cadastro novo: a chamada para os avisos entra no texto (depois do que o sistema disse sobre a inscrição, se disse)
+      msg.textContent = res.situacao ? msg.textContent + '\n\n' + CHAMADA_AVISOS : CHAMADA_AVISOS;
+    }
     if (CONFIG.grupoWhatsapp) $('link-grupo').href = CONFIG.grupoWhatsapp;
     var s = $('sucesso');
     s.hidden = false;
@@ -545,7 +586,7 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res || !res.ok) { var erro = new Error((res && res.erro) || 'Falha no envio'); erro.doSistema = !!(res && res.erro); throw erro; }
-        sucesso(d.nome, res);
+        sucesso(d.nome, res, d.telefone);
       })
       .catch(function (e) {
         // o sistema disse o que falta (ex.: "Marque pelo menos uma data"): mostra a frase dele
