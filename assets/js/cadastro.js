@@ -1,7 +1,17 @@
 (function () {
   'use strict';
 
-  var CONFIG = window.DP_CONFIG || {};
+  // Se o config.js não carregou (rede ruim no celular, bloqueador, cache velho), vale o endereço de sempre do sistema:
+  // sem isso o envio caía em "o formulário ainda não está conectado" mesmo com o sistema no ar.
+  var SISTEMA_PADRAO = 'https://app.dominiopesquisas.com.br';
+  var CONFIG = window.DP_CONFIG || {
+    sistema: SISTEMA_PADRAO,
+    endpoint: SISTEMA_PADRAO + '/api/publico/cadastro',
+    projeto: SISTEMA_PADRAO + '/api/publico/projeto/',
+    continuar: SISTEMA_PADRAO + '/api/publico/continuar',
+    formulario: SISTEMA_PADRAO + '/api/publico/formulario',
+    grupoWhatsapp: '../grupowhatsapp/',
+  };
   var BAIRROS = window.BAIRROS || {};
   var form = document.getElementById('form-cadastro');
   if (!form) return;
