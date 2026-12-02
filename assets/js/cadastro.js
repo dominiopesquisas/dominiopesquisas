@@ -331,6 +331,9 @@
       if (form.hidden) return;
       // o bloco é "várias respostas, obrigatória" (data-multipla data-obrigatoria): pelo menos uma data, como as outras perguntas
       folhas = window.Folhinhas.montar($('folhinhas'), sessoes, { nome: '__datas' });
+      // grupo online: quem está em outro fuso precisa saber que o horário é o de Brasília (o convite do sistema diz o mesmo)
+      var dica = $('campo-datas').querySelector('.hint');
+      if (dica && sessoes.some(function (g) { return g.lugar === 'Online' && g.inicio; })) dica.textContent += ' Os horários são os de Brasília.';
       $('secao-datas').hidden = false;
       numerarDatas();
     });
