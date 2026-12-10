@@ -73,3 +73,9 @@ body.cheia .topo { display: none; }
 @media (min-width: 700px) {
   body.cheia main { max-width: 640px; }
 }
+
+/* Logomarca no topo de todas as telas (menor nas telas de gravar e conferir) */
+.marca { margin: 0 0 16px; flex: none; }
+.marca img { display: block; height: 44px; width: auto; }
+body.cheia .marca { margin-bottom: 6px; }
+body.cheia .marca img { height: 32px; }
