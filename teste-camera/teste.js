@@ -258,6 +258,7 @@ $('enviar').addEventListener('click', async () => {
       navegador: navigator.userAgent.slice(0, 200),
       internet: navigator.connection?.downlink ? navigator.connection.downlink + ' Mbps (estimado pelo navegador)' : '',
       tamanhoKB: Math.round(videoGravado.size / 1024),
+      consentimento: $('concordo').checked,
     };
     // text/plain evita a "consulta prévia" do navegador, que o Apps Script não aceita
     const resp = await fetch(ENDERECO_CARTEIRO, {
