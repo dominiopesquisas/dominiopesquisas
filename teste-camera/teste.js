@@ -21,6 +21,8 @@ function mostrar(passo) {
   for (const id of ['passo-dados', 'passo-gravar', 'passo-conferir', 'passo-pronto', 'passo-problema']) {
     $(id).hidden = id !== passo;
   }
+  // gravar e conferir ocupam a tela inteira, sem rolar
+  document.body.classList.toggle('cheia', passo === 'passo-gravar' || passo === 'passo-conferir');
   window.scrollTo(0, 0);
 }
 
@@ -128,7 +130,31 @@ function escolherTipo() {
   return opcoes.find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
 }
 
+const BOTAO_GRAVAR = '● Gravar 10 segundos';
+
+// Antes de gravar: 3, 2, 1 (para a pessoa não começar a falar no meio)
 $('gravar').addEventListener('click', () => {
+  const botao = $('gravar');
+  const preparar = $('preparar');
+  botao.disabled = true;
+  let n = 3;
+  const mostrarN = () => {
+    preparar.innerHTML = 'Prepare-se…<b>' + n + '</b>';
+    botao.textContent = 'Começa em ' + n + '…';
+    $('aviso-gravacao').textContent = 'A gravação começa em ' + n;
+  };
+  preparar.hidden = false;
+  mostrarN();
+  const relogio = setInterval(() => {
+    n--;
+    if (n > 0) return mostrarN();
+    clearInterval(relogio);
+    preparar.hidden = true;
+    comecarGravacao();
+  }, 1000);
+});
+
+function comecarGravacao() {
   pedacos = []; maiorVolume = 0; brilhos = [];
   tipoVideo = escolherTipo();
   const opcoes = { videoBitsPerSecond: 600000, audioBitsPerSecond: 64000 };
@@ -144,26 +170,44 @@ $('gravar').addEventListener('click', () => {
   gravador.start(1000);
   gravando = true;
 
-  $('gravar').disabled = true;
+  const botao = $('gravar');
   const contagem = $('contagem');
+  const barra = $('barra');
   contagem.hidden = false;
   let falta = SEGUNDOS;
-  contagem.textContent = '● Gravando ' + falta;
+  const mostrarFalta = () => {
+    contagem.textContent = '● Gravando · faltam ' + falta + ' s';
+    botao.textContent = 'Gravando… faltam ' + falta + ' s';
+  };
+  mostrarFalta();
+  $('aviso-gravacao').textContent = 'Gravando. ' + SEGUNDOS + ' segundos.';
+  // barra vermelha enche em 10 s, embaixo do vídeo
+  barra.style.transition = 'none';
+  barra.style.width = '0';
+  void barra.offsetWidth;
+  barra.style.transition = 'width ' + SEGUNDOS + 's linear';
+  barra.style.width = '100%';
   const relogio = setInterval(() => {
     falta--;
     medirBrilho();
-    contagem.textContent = '● Gravando ' + falta;
+    mostrarFalta();
     if (falta <= 0) {
       clearInterval(relogio);
       gravando = false;
       contagem.hidden = true;
+      botao.textContent = 'Terminando…';
       if (gravador.state !== 'inactive') gravador.stop();
     }
   }, 1000);
-});
+}
 
 function terminouGravacao() {
-  $('gravar').disabled = false;
+  const botao = $('gravar');
+  botao.disabled = false;
+  botao.textContent = BOTAO_GRAVAR;
+  $('barra').style.transition = 'none';
+  $('barra').style.width = '0';
+  $('aviso-gravacao').textContent = 'Gravação terminada. Assista e envie.';
   videoGravado = new Blob(pedacos, { type: tipoVideo });
   const v = $('gravado');
   v.src = URL.createObjectURL(videoGravado);
@@ -198,7 +242,8 @@ $('enviar').addEventListener('click', async () => {
   const erro = $('erro-envio');
   erro.hidden = true;
   botao.disabled = true; $('regravar').disabled = true;
-  $('enviando').hidden = false;
+  botao.textContent = 'Enviando…';
+  $('enviando').textContent = 'Enviando o vídeo. Não feche esta página.';
   const inicio = Date.now();
   try {
     const brilho = brilhos.length ? brilhos.reduce((a, b) => a + b, 0) / brilhos.length : 0;
@@ -233,6 +278,7 @@ $('enviar').addEventListener('click', async () => {
     console.error(e);
   } finally {
     botao.disabled = false; $('regravar').disabled = false;
-    $('enviando').hidden = true;
+    botao.textContent = 'Enviar vídeo';
+    $('enviando').textContent = '';
   }
 });

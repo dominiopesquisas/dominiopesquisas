@@ -12,13 +12,14 @@
 </head>
 <body>
 <main>
-  <h1>Teste de câmera e microfone</h1>
-  <p class="sub">Antes do grupo online, grave um vídeo curto para conferirmos se a sua imagem e o seu som chegam bem.</p>
+  <h1 class="topo">Teste de câmera e microfone</h1>
+  <p class="sub topo">Antes do grupo online, grave um vídeo curto para conferirmos se a sua imagem e o seu som chegam bem.</p>
 
   <p id="em-preparo" class="aviso" hidden>Esta página ainda está sendo preparada. Volte mais tarde, por favor.</p>
 
   <!-- Passo 1: dados -->
   <section id="passo-dados">
+    <p class="etapa">Passo 1 de 3 · Seus dados</p>
     <label for="nome">Seu nome completo</label>
     <input id="nome" autocomplete="name" maxlength="80">
     <label for="telefone">Seu WhatsApp (com DDD)</label>
@@ -31,27 +32,34 @@
     <button id="ligar" class="principal">Ligar câmera e microfone</button>
   </section>
 
-  <!-- Passo 2: gravar -->
-  <section id="passo-gravar" hidden>
+  <!-- Passo 2: gravar (ocupa a tela inteira, sem rolar) -->
+  <section id="passo-gravar" class="tela" hidden>
+    <p class="etapa">Passo 2 de 3 · Gravar</p>
     <div class="quadro">
       <video id="previa" autoplay muted playsinline></video>
       <div id="contagem" class="contagem" hidden></div>
+      <div id="preparar" class="preparar" hidden></div>
+      <div class="microfone" aria-hidden="true">
+        <span>Microfone</span><div class="medidor"><div id="nivel"></div></div>
+      </div>
+      <div class="progresso" aria-hidden="true"><div id="barra"></div></div>
     </div>
-    <div class="medidor" aria-hidden="true"><div id="nivel"></div></div>
-    <p class="dica">Fale algo e veja a barra verde se mexer. Isso quer dizer que o microfone está captando.</p>
-    <p class="roteiro">Ao gravar, diga: <strong>"Oi, meu nome é … e estou testando para o grupo."</strong></p>
-    <button id="gravar" class="principal">Gravar 10 segundos</button>
+    <p class="roteiro">Diga: <strong>"Oi, meu nome é … e estou testando."</strong></p>
+    <button id="gravar" class="principal">● Gravar 10 segundos</button>
+    <p id="aviso-gravacao" class="so-leitor" role="status"></p>
   </section>
 
-  <!-- Passo 3: conferir e enviar -->
-  <section id="passo-conferir" hidden>
+  <!-- Passo 3: conferir e enviar (ocupa a tela inteira, sem rolar) -->
+  <section id="passo-conferir" class="tela" hidden>
+    <p class="etapa">Passo 3 de 3 · Assista e envie</p>
     <div class="quadro"><video id="gravado" controls playsinline></video></div>
     <ul id="checagens" class="checagens"></ul>
-    <p class="dica">Assista ao vídeo. Dá para ver você e ouvir sua voz?</p>
-    <button id="enviar" class="principal">Enviar vídeo</button>
-    <button id="regravar" class="secundario">Gravar de novo</button>
-    <p id="enviando" class="dica" role="status" hidden>Enviando… não feche esta página.</p>
     <p id="erro-envio" class="erro" role="alert" hidden></p>
+    <div class="dois-botoes">
+      <button id="regravar" class="secundario">Gravar de novo</button>
+      <button id="enviar" class="principal">Enviar vídeo</button>
+    </div>
+    <p id="enviando" class="so-leitor" role="status"></p>
   </section>
 
   <!-- Passo 4: pronto -->
