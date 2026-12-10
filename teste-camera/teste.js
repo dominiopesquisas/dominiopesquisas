@@ -2,7 +2,7 @@
 // Grava ~10 s pelo navegador e manda para o "carteiro" (Apps Script), que guarda no Google Drive da Domínio.
 
 // >>> COLE AQUI o endereço que o Google mostrar ao "Implantar" o carteiro (termina em /exec) <<<
-const ENDERECO_CARTEIRO = 'COLE_AQUI_O_ENDERECO_DO_APPS_SCRIPT';
+const ENDERECO_CARTEIRO = 'https://script.google.com/macros/s/AKfycbxpG4iqs1OqPN7tTnttDDEmPTysEefqeUpUkudfjDEpl3vq3j5vCY8sBqtgmg6PyumtXA/exec';
 
 const SEGUNDOS = 10;
 const $ = (id) => document.getElementById(id);
