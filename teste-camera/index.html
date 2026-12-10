@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teste de câmera e microfone — Domínio Pesquisas</title>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Teste de câmera e microfone</h1>
+  <p class="sub">Antes do grupo online, grave um vídeo curto para conferirmos se a sua imagem e o seu som chegam bem.</p>
+
+  <p id="em-preparo" class="aviso" hidden>Esta página ainda está sendo preparada. Volte mais tarde, por favor.</p>
+
+  <!-- Passo 1: dados -->
+  <section id="passo-dados">
+    <label for="nome">Seu nome completo</label>
+    <input id="nome" autocomplete="name" maxlength="80">
+    <label for="telefone">Seu WhatsApp (com DDD)</label>
+    <input id="telefone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20">
+    <label class="caixa">
+      <input type="checkbox" id="concordo">
+      <span>Concordo em enviar um vídeo curto. Ele serve só para testar a conexão e será apagado depois do grupo.</span>
+    </label>
+    <p id="erro-dados" class="erro" role="alert" hidden></p>
+    <button id="ligar" class="principal">Ligar câmera e microfone</button>
+  </section>
+
+  <!-- Passo 2: gravar -->
+  <section id="passo-gravar" hidden>
+    <div class="quadro">
+      <video id="previa" autoplay muted playsinline></video>
+      <div id="contagem" class="contagem" hidden></div>
+    </div>
+    <div class="medidor" aria-hidden="true"><div id="nivel"></div></div>
+    <p class="dica">Fale algo e veja a barra verde se mexer. Isso quer dizer que o microfone está captando.</p>
+    <p class="roteiro">Ao gravar, diga: <strong>"Oi, meu nome é … e estou testando para o grupo."</strong></p>
+    <button id="gravar" class="principal">Gravar 10 segundos</button>
+  </section>
+
+  <!-- Passo 3: conferir e enviar -->
+  <section id="passo-conferir" hidden>
+    <div class="quadro"><video id="gravado" controls playsinline></video></div>
+    <ul id="checagens" class="checagens"></ul>
+    <p class="dica">Assista ao vídeo. Dá para ver você e ouvir sua voz?</p>
+    <button id="enviar" class="principal">Enviar vídeo</button>
+    <button id="regravar" class="secundario">Gravar de novo</button>
+    <p id="enviando" class="dica" role="status" hidden>Enviando… não feche esta página.</p>
+    <p id="erro-envio" class="erro" role="alert" hidden></p>
+  </section>
+
+  <!-- Passo 4: pronto -->
+  <section id="passo-pronto" hidden>
+    <h2>Pronto, recebemos o seu vídeo!</h2>
+    <p>Obrigado. Se precisar de algum ajuste, a equipe da Domínio fala com você pelo WhatsApp.</p>
+    <p id="lembrete-meet" class="aviso" hidden>No dia do grupo, use o aplicativo <strong>Google Meet</strong> no celular. Se ainda não tem, instale agora pela loja de aplicativos.</p>
+  </section>
+
+  <!-- Problema com a câmera -->
+  <section id="passo-problema" hidden>
+    <h2>Não conseguimos ligar a câmera</h2>
+    <p id="motivo-problema"></p>
+    <button id="tentar" class="principal">Tentar de novo</button>
+  </section>
+</main>
+<script src="teste.js"></script>
+</body>
+</html>
