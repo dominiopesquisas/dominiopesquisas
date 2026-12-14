@@ -1,10 +1,10 @@
 // Teste de câmera e microfone (página avulsa, fora do sistema).
-// Grava ~10 s pelo navegador e manda para o "carteiro" (Apps Script), que guarda no Google Drive da Domínio.
+// Grava ~30 s pelo navegador e manda para o "carteiro" (Apps Script), que guarda no Google Drive da Domínio.
 
 // >>> COLE AQUI o endereço que o Google mostrar ao "Implantar" o carteiro (termina em /exec) <<<
 const ENDERECO_CARTEIRO = 'https://script.google.com/macros/s/AKfycbxpG4iqs1OqPN7tTnttDDEmPTysEefqeUpUkudfjDEpl3vq3j5vCY8sBqtgmg6PyumtXA/exec';
 
-const SEGUNDOS = 10;
+const SEGUNDOS = 30;
 const $ = (id) => document.getElementById(id);
 
 let fluxo = null;          // câmera + microfone ligados
@@ -192,7 +192,7 @@ function escolherTipo() {
   return opcoes.find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
 }
 
-const BOTAO_GRAVAR = '● Gravar 10 segundos';
+const BOTAO_GRAVAR = '● Gravar 30 segundos';
 
 // Antes de gravar: 3, 2, 1 (para a pessoa não começar a falar no meio)
 $('gravar').addEventListener('click', () => {
@@ -243,7 +243,7 @@ function comecarGravacao() {
   };
   mostrarFalta();
   $('aviso-gravacao').textContent = 'Gravando. ' + SEGUNDOS + ' segundos.';
-  // barra vermelha enche em 10 s, embaixo do vídeo
+  // barra vermelha enche em 30 s, embaixo do vídeo
   barra.style.transition = 'none';
   barra.style.width = '0';
   void barra.offsetWidth;
