@@ -8,7 +8,7 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="../assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <main>
@@ -30,6 +30,7 @@
       <span>Concordo em enviar um vídeo curto. Ele fica guardado no Google Drive da Domínio Pesquisas, só a nossa equipe assiste, serve só para testar a conexão e será apagado assim que o teste for aprovado.</span>
     </label>
     <p id="erro-dados" class="erro" role="alert" hidden></p>
+    <p id="dica-permitir" class="aviso" role="status" hidden>Toque em <strong>Ligar câmera e microfone</strong>. Quando o aparelho perguntar, toque em <strong>Permitir</strong>.</p>
     <button id="ligar" class="principal">Ligar câmera e microfone</button>
   </section>
 
@@ -77,9 +78,10 @@
   <section id="passo-problema" hidden>
     <h2>Não conseguimos ligar a câmera</h2>
     <p id="motivo-problema"></p>
+    <ol id="passos-problema" class="passos" hidden></ol>
     <button id="tentar" class="principal">Tentar de novo</button>
   </section>
 </main>
-<script src="teste.js?v=4"></script>
+<script src="teste.js?v=5"></script>
 </body>
 </html>

@@ -27,6 +27,9 @@ button {
 .secundario:disabled { color: #8c959f; }
 .erro { background: #ffebe9; color: #a40e26; padding: 10px 12px; border-radius: 6px; }
 .aviso { background: #fff8c5; color: #4d3800; padding: 12px; border-radius: 8px; }
+.passos { margin: 0 0 20px; padding-left: 26px; }
+.passos li { margin: 0 0 10px; }
+.passos li::marker { font-weight: 700; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---- Passos 2 e 3: a tela inteira, sem rolar ----

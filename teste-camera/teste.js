@@ -42,10 +42,26 @@ const params = new URLSearchParams(location.search);
 if (params.get('nome')) $('nome').value = params.get('nome');
 if (params.get('tel')) $('telefone').value = params.get('tel');
 
+// "Tentar de novo" depois de a permissão ser negada recarrega a página (no iPhone, só assim o navegador
+// pergunta de novo). Os dados digitados voltam preenchidos e a pessoa só toca em "Ligar câmera e microfone".
+const CHAVE_TENTAR = 'dp-camera-tentar';
+try {
+  const guardado = JSON.parse(sessionStorage.getItem(CHAVE_TENTAR) || 'null');
+  sessionStorage.removeItem(CHAVE_TENTAR);
+  if (guardado) {
+    $('nome').value = guardado.nome || '';
+    $('telefone').value = guardado.telefone || '';
+    $('concordo').checked = !!guardado.concordo;
+    $('dica-permitir').hidden = false;
+    $('ligar').focus();
+  }
+} catch { /* sem sessionStorage: a pessoa digita de novo */ }
+
 $('ligar').addEventListener('click', async () => {
   const nome = $('nome').value.trim();
   const tel = $('telefone').value.replace(/\D/g, '');
   const erro = $('erro-dados');
+  $('dica-permitir').hidden = true;
   erro.hidden = true;
   if (nome.length < 3) { erro.textContent = 'Escreva o seu nome completo.'; erro.hidden = false; return; }
   if (tel.length < 10) { erro.textContent = 'Escreva o seu WhatsApp com DDD.'; erro.hidden = false; return; }
@@ -53,7 +69,44 @@ $('ligar').addEventListener('click', async () => {
   await ligarCamera();
 });
 
-$('tentar').addEventListener('click', ligarCamera);
+let permissaoNegada = false;
+
+$('tentar').addEventListener('click', () => {
+  if (!permissaoNegada) return ligarCamera();
+  try {
+    sessionStorage.setItem(CHAVE_TENTAR, JSON.stringify({
+      nome: $('nome').value, telefone: $('telefone').value, concordo: $('concordo').checked,
+    }));
+  } catch { /* segue sem guardar */ }
+  location.reload();
+});
+
+// Onde liberar a câmera, conforme o aparelho e o navegador da pessoa
+function passosLiberar() {
+  const ua = navigator.userAgent;
+  const iphone = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const dentroDeApp = /FBAN|FBAV|Instagram|Line\//i.test(ua);
+  const tentar = 'Toque em "Tentar de novo", logo abaixo. Quando o aparelho perguntar, toque em "Permitir".';
+  if (dentroDeApp) {
+    return ['Esta página abriu dentro de outro aplicativo, que não deixa usar a câmera. Toque nos três pontinhos '
+      + 'e escolha "Abrir no navegador" (' + (iphone ? 'Safari' : 'Chrome') + ').', tentar];
+  }
+  if (iphone) {
+    const app = /CriOS/.test(ua) ? 'Chrome' : /FxiOS/.test(ua) ? 'Firefox' : /EdgiOS/.test(ua) ? 'Edge' : 'Safari';
+    const ajustes = app === 'Safari'
+      ? 'Se não perguntar: toque em "aA" ao lado do endereço, depois em "Ajustes do Site", e escolha "Permitir" '
+        + 'em Câmera e em Microfone. Depois toque em "Tentar de novo".'
+      : 'Se não perguntar: abra os Ajustes do iPhone (a engrenagem), toque em Apps e depois em ' + app
+        + ', e ligue Câmera e Microfone. Volte para esta página e toque em "Tentar de novo".';
+    return [tentar, ajustes];
+  }
+  if (/Android/i.test(ua)) {
+    return [tentar, 'Se não perguntar: toque no ícone à esquerda do endereço da página, depois em "Permissões", '
+      + 'e ligue Câmera e Microfone. Depois toque em "Tentar de novo".'];
+  }
+  return ['Clique no cadeado (ou no ícone) ao lado do endereço da página e permita a câmera e o microfone.',
+    'Depois clique em "Tentar de novo".'];
+}
 
 async function ligarCamera() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -67,7 +120,8 @@ async function ligarCamera() {
   } catch (e) {
     const nome = e && e.name;
     if (nome === 'NotAllowedError' || nome === 'SecurityError') {
-      return problema('A permissão para a câmera ou o microfone foi negada. Toque no cadeado ao lado do endereço da página, permita câmera e microfone e tente de novo.');
+      permissaoNegada = true;
+      return problema('O aparelho não deixou usar a câmera ou o microfone. Para liberar:', passosLiberar());
     }
     if (nome === 'NotFoundError' || nome === 'OverconstrainedError') {
       return problema('Não encontramos câmera ou microfone neste aparelho. Tente por outro aparelho (por exemplo, o celular).');
@@ -82,8 +136,16 @@ async function ligarCamera() {
   mostrar('passo-gravar');
 }
 
-function problema(texto) {
+function problema(texto, passos = []) {
   $('motivo-problema').textContent = texto;
+  const lista = $('passos-problema');
+  lista.innerHTML = '';
+  for (const p of passos) {
+    const li = document.createElement('li');
+    li.textContent = p;
+    lista.appendChild(li);
+  }
+  lista.hidden = !passos.length;
   mostrar('passo-problema');
 }
 
