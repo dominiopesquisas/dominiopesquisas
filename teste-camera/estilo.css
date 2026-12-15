@@ -82,3 +82,4 @@ body.cheia .topo { display: none; }
 .marca img { display: block; height: 44px; width: auto; }
 body.cheia .marca { margin-bottom: 6px; }
 body.cheia .marca img { height: 32px; }
+.nota { margin: 0; font-size: 14px; color: #46525e; }

@@ -13,8 +13,11 @@ let pedacos = [];
 let videoGravado = null;   // Blob
 let tipoVideo = '';
 let audioCtx = null;
-let maiorVolume = 0;       // 0 a 1, maior volume durante a gravação
-let brilhos = [];          // brilho médio da imagem durante a gravação
+let analisador = null;     // ouve o microfone (barra de volume e pré-avaliação)
+let somGravado = { rms: [], picos: [] };   // volume a cada 50 ms durante a gravação (0 a 1)
+let imagens = [];          // brilho da imagem a cada meio segundo durante a gravação
+let quadroAnterior = null;
+let avaliacao = null;      // { alertas, medidas, cameraOk, microfoneOk }: sugestão, não impede de enviar
 let gravando = false;
 
 function mostrar(passo) {
@@ -155,7 +158,7 @@ function ligarMedidor() {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     audioCtx.resume?.();
     const fonte = audioCtx.createMediaStreamSource(fluxo);
-    const analisador = audioCtx.createAnalyser();
+    analisador = audioCtx.createAnalyser();
     analisador.fftSize = 512;
     fonte.connect(analisador);
     const dados = new Uint8Array(analisador.fftSize);
@@ -166,25 +169,52 @@ function ligarMedidor() {
       for (const v of dados) { const x = (v - 128) / 128; soma += x * x; }
       const volume = Math.min(1, Math.sqrt(soma / dados.length) * 4);
       $('nivel').style.width = Math.round(volume * 100) + '%';
-      if (gravando) maiorVolume = Math.max(maiorVolume, volume);
       requestAnimationFrame(passo);
     };
     passo();
   } catch { /* sem medidor: a gravação continua funcionando */ }
 }
 
-// Brilho médio da imagem (para saber se a câmera não ficou preta)
-function medirBrilho() {
+// Volume do microfone agora: média (rms) e pico, de 0 a 1
+const bufSom = { f: null, b: null };
+function medirSom() {
+  if (!analisador) return;
+  let rms = 0, pico = 0;
+  if (analisador.getFloatTimeDomainData) {
+    const d = bufSom.f || (bufSom.f = new Float32Array(analisador.fftSize));
+    analisador.getFloatTimeDomainData(d);
+    for (const x of d) { rms += x * x; pico = Math.max(pico, Math.abs(x)); }
+    rms = Math.sqrt(rms / d.length);
+  } else {
+    const d = bufSom.b || (bufSom.b = new Uint8Array(analisador.fftSize));
+    analisador.getByteTimeDomainData(d);
+    for (const v of d) { const x = (v - 128) / 128; rms += x * x; pico = Math.max(pico, Math.abs(x)); }
+    rms = Math.sqrt(rms / d.length);
+  }
+  somGravado.rms.push(rms);
+  somGravado.picos.push(pico);
+}
+
+// Imagem numa grade de 32 x 24: brilho médio, do meio e das bordas (contraluz) e quanto mudou desde a última (imagem parada)
+function medirImagem() {
   const v = $('previa');
   if (!v.videoWidth) return;
-  const c = document.createElement('canvas');
+  const c = medirImagem.c || (medirImagem.c = document.createElement('canvas'));
   c.width = 32; c.height = 24;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(v, 0, 0, 32, 24);
   const px = ctx.getImageData(0, 0, 32, 24).data;
-  let soma = 0;
-  for (let i = 0; i < px.length; i += 4) soma += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-  brilhos.push(soma / (px.length / 4));
+  const luz = new Float32Array(32 * 24);
+  let soma = 0, meio = 0, nMeio = 0, dif = 0;
+  for (let i = 0; i < luz.length; i++) {
+    luz[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    soma += luz[i];
+    const x = i % 32, y = Math.floor(i / 32);
+    if (x >= 8 && x < 24 && y >= 6 && y < 18) { meio += luz[i]; nMeio++; }
+    if (quadroAnterior) dif += Math.abs(luz[i] - quadroAnterior[i]);
+  }
+  imagens.push({ brilho: soma / luz.length, meio: meio / nMeio, borda: (soma - meio) / (luz.length - nMeio), dif: quadroAnterior ? dif / luz.length : 0 });
+  quadroAnterior = luz;
 }
 
 function escolherTipo() {
@@ -217,7 +247,7 @@ $('gravar').addEventListener('click', () => {
 });
 
 function comecarGravacao() {
-  pedacos = []; maiorVolume = 0; brilhos = [];
+  pedacos = []; somGravado = { rms: [], picos: [] }; imagens = []; quadroAnterior = null;
   tipoVideo = escolherTipo();
   const opcoes = { videoBitsPerSecond: 600000, audioBitsPerSecond: 64000 };
   if (tipoVideo) opcoes.mimeType = tipoVideo;
@@ -231,6 +261,8 @@ function comecarGravacao() {
   gravador.onstop = terminouGravacao;
   gravador.start(1000);
   gravando = true;
+  const relogioSom = setInterval(medirSom, 50);
+  const relogioImagem = setInterval(medirImagem, 500);
 
   const botao = $('gravar');
   const contagem = $('contagem');
@@ -251,10 +283,9 @@ function comecarGravacao() {
   barra.style.width = '100%';
   const relogio = setInterval(() => {
     falta--;
-    medirBrilho();
     mostrarFalta();
     if (falta <= 0) {
-      clearInterval(relogio);
+      clearInterval(relogio); clearInterval(relogioSom); clearInterval(relogioImagem);
       gravando = false;
       contagem.hidden = true;
       botao.textContent = 'Terminando…';
@@ -274,6 +305,7 @@ function terminouGravacao() {
   const v = $('gravado');
   v.src = URL.createObjectURL(videoGravado);
 
+  avaliacao = avaliar();
   const lista = $('checagens');
   lista.innerHTML = '';
   const item = (ok, texto) => {
@@ -282,10 +314,26 @@ function terminouGravacao() {
     li.textContent = (ok ? '✓ ' : '! ') + texto;
     lista.appendChild(li);
   };
-  const brilho = brilhos.length ? brilhos.reduce((a, b) => a + b, 0) / brilhos.length : 0;
-  item(brilho > 25, brilho > 25 ? 'Câmera mostrando imagem' : 'A imagem parece muito escura. Procure um lugar com mais luz.');
-  item(maiorVolume > 0.08, maiorVolume > 0.08 ? 'Microfone captando a voz' : 'Quase não captamos som. Fale mais alto ou confira o microfone.');
+  const A = window.AnaliseCamera;
+  const [img] = avaliacao.imagem;
+  const [som] = avaliacao.som;
+  item(!img, img ? A.PARA_PESSOA[img] : 'Imagem boa');
+  item(!som, som ? A.PARA_PESSOA[som] : 'Som bom');
+  $('pode-enviar').hidden = !img && !som;
   mostrar('passo-conferir');
+}
+
+// Pré-avaliação (analise.js). Sem ela (arquivo não carregou), segue sem alertas.
+function avaliar() {
+  const A = window.AnaliseCamera;
+  const v = $('previa');
+  const microfone = fluxo?.getAudioTracks()[0]?.label || '';
+  let som = { alertas: [], medidas: {} }, imagem = { alertas: [], medidas: {} };
+  try {
+    som = A.avaliarSom({ ...somGravado, passoMs: 50, microfone });
+    imagem = A.avaliarImagem({ amostras: imagens, largura: v.videoWidth, altura: v.videoHeight });
+  } catch (e) { console.error(e); }
+  return { som: som.alertas, imagem: imagem.alertas, medidas: { ...som.medidas, ...imagem.medidas } };
 }
 
 $('regravar').addEventListener('click', () => mostrar('passo-gravar'));
@@ -308,14 +356,15 @@ $('enviar').addEventListener('click', async () => {
   $('enviando').textContent = 'Enviando o vídeo. Não feche esta página.';
   const inicio = Date.now();
   try {
-    const brilho = brilhos.length ? brilhos.reduce((a, b) => a + b, 0) / brilhos.length : 0;
     const corpo = {
       nome: $('nome').value.trim(),
       telefone: $('telefone').value.replace(/\D/g, ''),
       tipo: tipoVideo,
       video: await paraBase64(videoGravado),
-      cameraOk: brilho > 25,
-      microfoneOk: maiorVolume > 0.08,
+      cameraOk: !avaliacao.imagem.length,
+      microfoneOk: !avaliacao.som.length,
+      alertas: [...avaliacao.som, ...avaliacao.imagem],
+      medidas: avaliacao.medidas,
       aparelho: celular() ? 'celular' : 'computador',
       navegador: navigator.userAgent.slice(0, 200),
       internet: navigator.connection?.downlink ? navigator.connection.downlink + ' Mbps (estimado pelo navegador)' : '',
