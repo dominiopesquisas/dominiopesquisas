@@ -676,6 +676,22 @@
     return f;
   }
 
+  /* Lugar fixo de algumas perguntas na página, seja qual for a ordem guardada no sistema: contato primeiro; renda,
+     religião e cor por último (decidido em 16/12/2026, para quem chega pelo anúncio não desistir no começo). */
+  function arrumarLugares() {
+    var grade = function (id) { return form.querySelector('[data-secao="' + id + '"] .grid'); };
+    var inicio = { sobre: ['nome', 'telefone', 'email'], nasceu: ['nascimento', 'genero', 'naturalidade'] };
+    Object.keys(inicio).forEach(function (id) {
+      var g = grade(id), antes = g.firstChild;
+      inicio[id].forEach(function (b) {
+        blocoDe(b).forEach(function (e) { if (e === antes) antes = e.nextSibling; g.insertBefore(e, antes); });
+      });
+    });
+    ['renda', 'religiao', 'cor_raca'].forEach(function (b) {
+      blocoDe(b).forEach(function (e) { grade('contato').appendChild(e); });
+    });
+  }
+
   function aplicarFormulario(def) {
     if (!def || !def.secoes) return;
     var foco = document.activeElement;
@@ -704,6 +720,7 @@
         });
       });
     });
+    arrumarLugares();
     // partes sem nenhuma pergunta somem; a numeração acompanha
     var n = 0;
     form.querySelectorAll('[data-secao]').forEach(function (fs) {
