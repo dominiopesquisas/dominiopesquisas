@@ -394,7 +394,7 @@ a.contact-item:hover { border-color: var(--teal-500); box-shadow: var(--shadow-s
 .project-banner .banner-partes { margin: 8px 0 0; }
 /* "Já se inscreveu antes? Continue sua inscrição" (pesquisa com as perguntas pelo link) */
 /* cadastro em 3 etapas (pesquisa com as perguntas pelo link) */
-.etapas { margin-bottom: 24px; }
+.etapas { margin-bottom: 24px; scroll-margin-top: 16px; }
 .etapas p { margin: 0 0 8px; color: var(--ink); font-size: 1.05rem; }
 .etapas p:focus { outline: none; }
 .etapas strong { color: var(--teal-700); margin-right: 6px; }

@@ -405,7 +405,7 @@
     $('etapas-nome').textContent = nome;
   }
   function irAoTopo() {
-    $('card').scrollIntoView({ block: 'start' });
+    $(etapa === 3 ? 'etapas' : 'card').scrollIntoView({ block: 'start' });
     $('etapas-texto').focus({ preventScroll: true });
   }
   function irPara(n, semFoco) {
@@ -483,6 +483,7 @@
     form.hidden = true;
     $('resumo-etapa').hidden = true;
     esconderAlerta();
+    $('banner-projeto').hidden = true; // as perguntas sobem: a primeira aparece sem rolar
     mostrarEtapa(3, 'Perguntas da inscrição');
     var caixa = $('etapa-3');
     caixa.hidden = false;
