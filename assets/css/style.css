@@ -490,6 +490,14 @@ a.contact-item:hover { border-color: var(--teal-500); box-shadow: var(--shadow-s
 
 .form-actions { display: grid; gap: 12px; margin-top: 8px; }
 .form-actions .small { text-align: center; color: var(--muted); font-size: .85rem; margin: 0; }
+.form-section .form-porque { clear: both; color: var(--muted); margin: 0 0 18px; }
+/* cadastro: quem é a empresa, depois do botão de enviar */
+.quem-somos { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); text-align: center; }
+.quem-somos h2 { font-family: var(--font-head); font-size: 1.15rem; margin: 12px 0 6px; color: var(--ink); }
+.quem-somos p { margin: 0 auto 16px; max-width: 520px; }
+.quem-fotos { display: flex; justify-content: center; }
+.quem-fotos img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; margin: 0 -5px; }
+.quem-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .alert { display: none; gap: 12px; padding: 16px 18px; border-radius: var(--radius); margin-bottom: 20px; font-size: .95rem; }
 .alert.is-shown { display: flex; }
 .alert--error { background: var(--red-50); color: #991b1b; border: 1px solid #fecaca; }

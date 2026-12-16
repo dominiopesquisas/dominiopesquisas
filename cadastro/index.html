@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://servicodados.ibge.gov.br">
-  <link rel="stylesheet" href="../assets/css/style.css?v=2026-12-16">
+  <link rel="stylesheet" href="../assets/css/style.css?v=2026-12-16b">
 </head>
 <body>
   <a class="skip-link" href="#form-cadastro">Pular para o formulário</a>
@@ -38,8 +38,8 @@
       <p>Receba convites de pesquisas que combinam com o seu perfil.</p>
       <ul class="meta">
         <li><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-clock"></use></svg>Cerca de 3 minutos</li>
-        <li><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-check"></use></svg>Gratuito</li>
-        <li><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-lock"></use></svg>Dados protegidos (LGPD)</li>
+        <li><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-check"></use></svg>Nunca cobramos nada</li>
+        <li><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-lock"></use></svg>Não pedimos CPF, senha ou dados do banco</li>
       </ul>
     </div>
   </section>
@@ -50,7 +50,7 @@
         <div class="project-banner" id="banner-projeto" hidden>
           <svg aria-hidden="true"><use href="../assets/img/icons.svg#i-info"></use></svg>
           <div>Você está se inscrevendo para: <strong id="nome-projeto"></strong>
-            <p class="banner-partes" id="aviso-duas-partes" hidden>São <strong>duas partes</strong>: seus dados aqui e, logo depois, as perguntas da pesquisa.</p>
+            <p class="banner-partes" id="aviso-duas-partes" hidden>São <strong>duas partes</strong>: seus dados e as perguntas da inscrição. A pesquisa vem depois, só para os selecionados.</p>
           </div>
         </div>
 
@@ -289,6 +289,7 @@
           <!-- 6. Últimas perguntas -->
           <fieldset class="form-section" data-secao="contato">
             <legend><span class="num">6</span>Últimas perguntas</legend>
+            <p class="hint form-porque">Perguntamos renda, religião e cor para reunir pessoas de perfis variados em cada grupo. Se preferir, marque "Prefiro não informar".</p>
             <div class="grid grid-2">
               <div class="field span-2" data-bloco="renda" data-principal>
                 <label for="renda">Renda familiar mensal</label>
@@ -374,9 +375,20 @@
             <button class="btn btn--primary btn--lg btn--block" type="submit" id="btn-enviar">
               Enviar cadastro <svg aria-hidden="true"><use href="../assets/img/icons.svg#i-arrow-right"></use></svg>
             </button>
-            <p class="small">Seus dados ficam protegidos e não são compartilhados com terceiros.</p>
+            <p class="small">Usamos seus dados conforme a <a href="../privacidade/" target="_blank" rel="noopener">política de privacidade</a>.</p>
           </div>
         </form>
+
+        <!-- quem vem do anúncio cai direto aqui: mostra quem é a empresa e como falar com ela -->
+        <section class="quem-somos" id="quem-somos" aria-labelledby="quem-somos-titulo">
+          <div class="quem-fotos"><img src="../assets/img/equipe/mae.jpg?v=2" alt="Denise, da equipe da Domínio Pesquisas" width="48" height="48" loading="lazy"><img src="../assets/img/equipe/dayse.jpg?v=2" alt="Dayse, da equipe da Domínio Pesquisas" width="48" height="48" loading="lazy"><img src="../assets/img/equipe/carol.jpg?v=4" alt="Caroline, da equipe da Domínio Pesquisas" width="48" height="48" loading="lazy"><img src="../assets/img/equipe/jr.jpg?v=2" alt="Marcos Jr., da equipe da Domínio Pesquisas" width="48" height="48" loading="lazy"><img src="../assets/img/equipe/rita.jpg" alt="Rita, da equipe da Domínio Pesquisas" width="48" height="48" loading="lazy"></div>
+          <h2 id="quem-somos-titulo">Quem está falando com você</h2>
+          <p>A Domínio Pesquisas é uma empresa de Curitiba que faz pesquisas presenciais e online. Ficamos na R. Murilo do Amaral Ferreira, 618, Água Verde.</p>
+          <div class="quem-links">
+            <a class="btn btn--outline" href="https://wa.me/5541997526552?text=Ol%C3%A1!%20Estou%20na%20p%C3%A1gina%20de%20cadastro%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener"><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-whatsapp"></use></svg>Tirar uma dúvida no WhatsApp</a>
+            <a class="btn btn--outline" href="https://instagram.com/dominiopesquisas" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-instagram"></use></svg>@dominiopesquisas</a>
+          </div>
+        </section>
 
         <div class="success" id="sucesso" hidden tabindex="-1">
           <div class="success-icon"><svg aria-hidden="true"><use href="../assets/img/icons.svg#i-check"></use></svg></div>
@@ -385,7 +397,7 @@
           <!-- falta uma etapa da pesquisa (perguntas ou datas): é o botão principal; os avisos o convite pede depois -->
           <div class="success-passo" id="passo-pesquisa" hidden>
             <a class="btn btn--primary btn--lg btn--block" id="link-convite" href="#">
-              <svg aria-hidden="true"><use id="icone-convite" href="../assets/img/icons.svg#i-clipboard"></use></svg><span id="rotulo-convite">Responder as perguntas da pesquisa</span></a>
+              <svg aria-hidden="true"><use id="icone-convite" href="../assets/img/icons.svg#i-clipboard"></use></svg><span id="rotulo-convite">Responder as perguntas da inscrição</span></a>
           </div>
           <!-- nada pendente: ligar os avisos no app (no computador, mandar o link para o celular) -->
           <div class="success-passo" id="passo-avisos" hidden>
@@ -416,6 +428,6 @@
   <script src="../assets/js/projetos.js"></script>
   <script src="../assets/js/bairros.js"></script>
   <script src="../assets/js/site.js"></script>
-  <script src="../assets/js/cadastro.js?v=2026-12-16b"></script>
+  <script src="../assets/js/cadastro.js?v=2026-12-16c"></script>
 </body>
 </html>

@@ -539,7 +539,7 @@
       // pesquisa em que as perguntas são feitas pela equipe, por telefone: o link pede só as datas
       msg.textContent = 'Obrigado' + (primeiro ? ', ' + primeiro : '') + '! Agora falta pouco: diga em quais datas você pode participar da pesquisa.';
     } else if (res.convite) {
-      msg.textContent = 'Obrigado' + (primeiro ? ', ' + primeiro : '') + '! Agora falta pouco: responda as perguntas da pesquisa' + (res.projeto ? ' "' + res.projeto + '"' : '') + ' para a equipe ver se o seu perfil combina.';
+      msg.textContent = 'Obrigado' + (primeiro ? ', ' + primeiro : '') + '! Agora falta pouco: responda as perguntas da inscrição' + (res.projeto ? ' em "' + res.projeto + '"' : '') + ' para a equipe ver se o seu perfil combina.';
     } else {
       $('primeiro-nome').textContent = primeiro || 'pelo cadastro';
     }
