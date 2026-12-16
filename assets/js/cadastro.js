@@ -428,7 +428,9 @@
     var outro = function (k, marcador, kOutro) { return g(k) === marcador ? g(kOutro) : g(k); };
     var idades = [];
     for (var i = 1; i <= 10; i++) if (fd.has('idade_' + i)) idades.push(g('idade_' + i));
-    var nasceuBR = g('nasceu_brasil') === 'Sim';
+    // "Sim, na cidade onde moro": repete a cidade e o estado de "Onde você mora", sem perguntar de novo
+    var mesmaCidade = g('nasceu_brasil') === 'Mesma', nasceuBR = mesmaCidade || g('nasceu_brasil') === 'Sim';
+    var moraEm = g('cidade') || g('cidade_texto');
     var uf = g('estado');
     return {
       // o sistema acha a pesquisa pelo código do link (?projeto=); o título não serve para isso
@@ -442,11 +444,11 @@
       profissao: outro('profissao', '__outra', 'profissao_outra'),
       profissao_detalhe: g('vendedor_o_que') || g('autonomo_o_que'),
       estado: uf,
-      cidade: g('cidade') || g('cidade_texto'),
+      cidade: moraEm,
       bairro: g('bairro') === '__outro' ? g('bairro_outro') : (g('bairro') || g('bairro_texto')),
-      nasceu_no_brasil: g('nasceu_brasil'),
-      naturalidade_cidade: nasceuBR ? (g('nat_cidade') || g('nat_cidade_texto')) : g('nat_cidade_ext'),
-      naturalidade_estado: nasceuBR ? g('nat_estado') : '',
+      nasceu_no_brasil: mesmaCidade ? 'Sim' : g('nasceu_brasil'),
+      naturalidade_cidade: mesmaCidade ? moraEm : nasceuBR ? (g('nat_cidade') || g('nat_cidade_texto')) : g('nat_cidade_ext'),
+      naturalidade_estado: mesmaCidade ? uf : nasceuBR ? g('nat_estado') : '',
       naturalidade_pais: nasceuBR ? 'Brasil' : g('nat_pais'),
       tem_filhos: g('tem_filhos'),
       qtd_filhos: g('tem_filhos') === 'Sim' ? g('qtd_filhos') : '0',
@@ -618,7 +620,7 @@
      ordem dentro de cada parte, perguntas tiradas e perguntas novas. Se não responder, fica o formulário de sempre.
      Aplicar é seguro de repetir (mantém o que a pessoa já digitou). */
   var versaoAplicada = null;
-  var CHAVE_CACHE = 'dp_formulario_v1';
+  var CHAVE_CACHE = 'dp_formulario_v2';
 
   function el(tag, attrs, texto) {
     var e = document.createElement(tag);
@@ -676,22 +678,6 @@
     return f;
   }
 
-  /* Lugar fixo de algumas perguntas na página, seja qual for a ordem guardada no sistema: contato primeiro; renda,
-     religião e cor por último (decidido em 16/12/2026, para quem chega pelo anúncio não desistir no começo). */
-  function arrumarLugares() {
-    var grade = function (id) { return form.querySelector('[data-secao="' + id + '"] .grid'); };
-    var inicio = { sobre: ['nome', 'telefone', 'email'], nasceu: ['nascimento', 'genero', 'naturalidade'] };
-    Object.keys(inicio).forEach(function (id) {
-      var g = grade(id), antes = g.firstChild;
-      inicio[id].forEach(function (b) {
-        blocoDe(b).forEach(function (e) { if (e === antes) antes = e.nextSibling; g.insertBefore(e, antes); });
-      });
-    });
-    ['renda', 'religiao', 'cor_raca'].forEach(function (b) {
-      blocoDe(b).forEach(function (e) { grade('contato').appendChild(e); });
-    });
-  }
-
   function aplicarFormulario(def) {
     if (!def || !def.secoes) return;
     var foco = document.activeElement;
@@ -720,7 +706,6 @@
         });
       });
     });
-    arrumarLugares();
     // partes sem nenhuma pergunta somem; a numeração acompanha
     var n = 0;
     form.querySelectorAll('[data-secao]').forEach(function (fs) {
