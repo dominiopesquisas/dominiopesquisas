@@ -371,7 +371,6 @@ a.contact-item:hover { border-color: var(--teal-500); box-shadow: var(--shadow-s
   .page-hero--cadastro + .page-body .page-card { padding-top: 16px; }
   .page-hero--cadastro + .page-body .project-banner { padding: 12px 14px; margin-bottom: 12px; }
   .page-hero--cadastro + .page-body .project-banner svg { display: none; }
-  .page-hero--cadastro + .page-body .continuar { padding-left: 14px; padding-right: 14px; margin-bottom: 20px; }
 }
 .page-body { background: var(--bg-soft); padding-bottom: 80px; }
 .page-card {
@@ -394,13 +393,20 @@ a.contact-item:hover { border-color: var(--teal-500); box-shadow: var(--shadow-s
 .project-banner strong { font-family: var(--font-head); }
 .project-banner .banner-partes { margin: 8px 0 0; }
 /* "Já se inscreveu antes? Continue sua inscrição" (pesquisa com as perguntas pelo link) */
-.continuar { border: 1px solid var(--line); border-radius: var(--radius); padding: 0 20px; margin-bottom: 28px; }
-.continuar[open] { padding-bottom: 18px; }
-.continuar summary { min-height: 48px; padding: 12px 0; font-weight: 600; color: var(--teal-700); cursor: pointer; }
-.continuar .hint { color: var(--muted); margin: 0 0 16px; }
-.continuar .grid { margin-bottom: 12px; }
-.continuar-erro { background: var(--red-50); color: #991b1b; border: 1px solid #fecaca; border-radius: var(--radius-sm); padding: 10px 14px; margin: 0 0 12px; }
-.continuar-info { background: var(--teal-50); color: var(--navy-800); border: 1px solid #bfe8e2; border-radius: var(--radius-sm); padding: 10px 14px; margin: 0 0 12px; }
+/* cadastro em 3 etapas (pesquisa com as perguntas pelo link) */
+.etapas { margin-bottom: 24px; }
+.etapas p { margin: 0 0 8px; color: var(--ink); font-size: 1.05rem; }
+.etapas p:focus { outline: none; }
+.etapas strong { color: var(--teal-700); margin-right: 6px; }
+.etapas-barra { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.etapas-barra i { height: 6px; border-radius: 3px; background: var(--line); }
+.etapas[data-etapa="1"] i:nth-child(-n+1), .etapas[data-etapa="2"] i:nth-child(-n+2), .etapas[data-etapa="3"] i { background: var(--teal-700); }
+.etapa-1 > .hint { color: var(--muted); margin: 16px 0; }
+.com-etapas[data-etapa="1"] > :not(.etapa-1):not(.hp) { display: none; }
+.com-etapas .form-section legend .num { display: none; }
+.com-etapas .consent input { display: none; }
+.resumo-etapa { background: var(--teal-50); border: 1px solid #bfe8e2; border-radius: var(--radius-sm); padding: 10px 14px; margin: 0 0 28px; overflow-wrap: anywhere; }
+.resumo-etapa button { border: 0; background: none; padding: 12px 8px; margin: -12px 0; font: inherit; font-weight: 600; color: var(--teal-700); text-decoration: underline; cursor: pointer; }
 .form-section { border: 0; padding: 0; margin: 0 0 40px; min-width: 0; }
 .form-section > .grid { clear: both; }
 .form-section legend {

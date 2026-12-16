@@ -299,20 +299,16 @@
   /* ---------- Projeto (vindo do link ?projeto=...) ---------- */
   var params = new URLSearchParams(location.search);
   var projetoId = params.get('projeto') || '';
-  var projeto = null;
+  var projeto = null, pedidoProjeto = null;
+  var comEtapas = false, etapa = 0, conferindo = false, ultimoFormulario = null; // as 3 etapas (ligarEtapas)
+  var SETA = '<svg aria-hidden="true"><use href="../assets/img/icons.svg#i-arrow-right"></use></svg>';
   var folhas = null; // "Em quais datas você pode?" (pesquisa por telefone): folhinhas servidas pelo sistema
   function mostrarBanner() {
     if (projeto && !form.hidden) {
       $('nome-projeto').textContent = projeto.titulo + (projeto.local ? ' (' + projeto.local + ')' : '');
       $('banner-projeto').hidden = false;
-      // pesquisa com as perguntas pelo link (o sistema manda comQuestionario): avisa as duas partes e o botão diz para onde vai.
-      // Pesquisa por telefone (só as datas no formulário) e cadastro geral não recebem esse campo.
-      if (projeto.comQuestionario === true) {
-        $('aviso-duas-partes').hidden = false;
-        $('continuar').hidden = !CONFIG.continuar; // quem já tem cadastro continua com o WhatsApp e a data de nascimento
-        btn.firstChild.nodeValue = btn.firstChild.nodeValue.replace('Enviar cadastro', 'Enviar e ir para as perguntas');
-        btnHTML = btn.innerHTML;
-      }
+      // etapas só na pesquisa com as perguntas pelo link (o sistema manda comQuestionario)
+      $('aviso-inscricao').hidden = projeto.comQuestionario !== true;
     }
   }
   /* O componente das folhinhas mora no sistema (o mesmo do convite): carrega o estilo e o script de lá, só quando precisa. */
@@ -343,15 +339,18 @@
     $('num-datas').textContent = form.querySelectorAll('[data-secao]:not([hidden])').length + 1;
   }
   if (projetoId && CONFIG.projeto && window.fetch) {
-    fetch(CONFIG.projeto + encodeURIComponent(projetoId))
+    // etapa 1 já na abertura; se a pesquisa não tiver perguntas pelo link (ou o sistema não responder), volta o formulário inteiro
+    ligarEtapas();
+    pedidoProjeto = fetch(CONFIG.projeto + encodeURIComponent(projetoId))
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.ok || !d.projeto || !d.projeto.aberta) return;
+        if (!d || !d.ok || !d.projeto || !d.projeto.aberta) { desligarEtapas(); return; }
         projeto = d.projeto;
+        if (projeto.comQuestionario !== true) desligarEtapas();
         mostrarBanner();
         if (projeto.porTelefone && projeto.sessoes && projeto.sessoes.length) mostrarDatas(projeto.sessoes);
       })
-      .catch(function () { /* sem o sistema, o formulário segue normal */ });
+      .catch(desligarEtapas); // sem o sistema, o formulário segue normal, inteiro
   } else if (projetoId && window.carregarProjetos) {
     window.carregarProjetos().then(function (lista) {
       projeto = lista.filter(function (p) { return p.id === projetoId; })[0] || null;
@@ -359,67 +358,156 @@
     });
   }
 
-  /* ---------- "Já se inscreveu antes? Continue sua inscrição" ----------
-     O sistema confere o WhatsApp e a data de nascimento e devolve o link do convite da pessoa nesta pesquisa
-     (as perguntas, com o que ela já informou). Dados errados: a mensagem do sistema, sempre a mesma. */
-  var cTel = $('c-telefone'), cNasc = $('c-nascimento'), cErro = $('continuar-erro'), cBtn = $('btn-continuar');
-  cTel.addEventListener('input', function () {
-    var d = cTel.value.replace(/\D/g, '').slice(0, 11);
-    cTel.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length > 10 ? 7 : 6) + '-' + d.slice(d.length > 10 ? 7 : 6)
-      : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d;
-  });
-  cNasc.addEventListener('input', function () {
-    var d = cNasc.value.replace(/\D/g, '').slice(0, 8);
-    cNasc.value = d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
-  });
-  function erroContinuar(txt, campo) {
-    cErro.textContent = txt; cErro.hidden = !txt;
-    $('continuar-info').hidden = true;
-    [cTel, cNasc].forEach(function (x) { x.setAttribute('aria-invalid', x === campo ? 'true' : 'false'); });
-    if (campo) campo.focus();
-  }
-  $('form-continuar').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var tel = cTel.value.replace(/\D/g, ''), iso = nascimentoISO(cNasc.value);
-    if (tel.length < 10) return erroContinuar('Informe o WhatsApp com DDD, por exemplo: (41) 99999-9999.', cTel);
-    if (!iso) return erroContinuar('Digite a data de nascimento assim: 25/03/1980.', cNasc);
-    erroContinuar('');
-    var original = cBtn.textContent;
-    cBtn.disabled = true; cBtn.textContent = 'Procurando…';
-    var corpo = JSON.stringify({ projeto: projetoId, telefone: tel, nascimento: iso });
-    // sistema sobrecarregado ou internet oscilando: espera até 30 s e tenta mais uma vez sozinho (só quando não houve
-    // resposta do sistema; quando ele responde um erro, a mensagem dele aparece na hora)
-    function pedir(tentativa) {
-      var ctrl = 'AbortController' in window ? new AbortController() : null;
-      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
-      return fetch(CONFIG.continuar, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpo, signal: ctrl ? ctrl.signal : undefined })
-        .then(function (r) { return r.json(); })
-        .then(function (res) { clearTimeout(timer); return res; }, function (err) {
-          clearTimeout(timer);
-          if (tentativa >= 2) throw err;
-          cBtn.textContent = 'Tentando de novo…';
-          return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return pedir(tentativa + 1); });
-        });
+  /* ---------- As 3 etapas (pesquisa com as perguntas pelo link) ----------
+     1. nome, WhatsApp e nascimento: o sistema confere se a pessoa já tem cadastro (os dois últimos precisam bater) e,
+        se tiver, manda direto para as perguntas que faltam ou para a situação dela;
+     2. o resto dos dados, com "Concordo e continuar" (é esse toque que grava);
+     3. as perguntas da pesquisa, aqui mesmo (abrirPerguntas). Só depois delas aparece "Inscrição completa!".
+     Quem não bate com nenhum cadastro segue como pessoa nova, sem aviso (a página não conta se um telefone tem cadastro). */
+  function moverCampos(destino, ids) {
+    for (var i = ids.length - 1; i >= 0; i--) {
+      var bloco = form.querySelector('[data-bloco="' + ids[i] + '"]');
+      destino.insertBefore(bloco, destino.firstChild);
     }
-    pedir(1)
+  }
+  function ligarEtapas() {
+    if (!CONFIG.continuar || etapa) return;
+    comEtapas = true;
+    form.classList.add('com-etapas');
+    camposDaEtapa1();
+    $('meta-tempo').textContent = 'São 3 etapas';
+    irPara(1, true);
+  }
+  // o formulário definido pela equipe devolve cada pergunta à parte dela: os três voltam para a etapa 1
+  function camposDaEtapa1() {
+    moverCampos($('etapa-1-campos'), ['nome', 'telefone', 'nascimento']);
+    var leg = form.querySelector('[data-secao="sobre"] legend');
+    leg.lastChild.nodeValue = 'Contato';
+  }
+  function desligarEtapas() {
+    if (!comEtapas) return;
+    comEtapas = false; etapa = 0;
+    form.classList.remove('com-etapas');
+    form.removeAttribute('data-etapa');
+    btn.innerHTML = btnHTML = btnOriginal;
+    $('meta-tempo').textContent = 'Cerca de 3 minutos';
+    moverCampos(form.querySelector('[data-secao="sobre"] .grid'), ['nome', 'telefone']);
+    moverCampos(form.querySelector('[data-secao="nasceu"] .grid'), ['nascimento']);
+    form.querySelector('[data-secao="sobre"] legend').lastChild.nodeValue = 'Nome e contato';
+    ['etapas', 'etapa-1', 'resumo-etapa'].forEach(function (id) { $(id).hidden = true; });
+    if (ultimoFormulario) aplicarFormulario(ultimoFormulario); // a ordem de cada parte, como a equipe definiu
+  }
+  function mostrarEtapa(n, nome) {
+    etapa = n;
+    $('etapas').hidden = false;
+    $('etapas').setAttribute('data-etapa', n);
+    $('etapas-num').textContent = 'Etapa ' + n + ' de 3';
+    $('etapas-nome').textContent = nome;
+  }
+  function irAoTopo() {
+    $('card').scrollIntoView({ block: 'start' });
+    $('etapas-texto').focus({ preventScroll: true });
+  }
+  function irPara(n, semFoco) {
+    mostrarEtapa(n, n === 1 ? 'Vamos começar' : 'Seus dados');
+    form.setAttribute('data-etapa', n);
+    $('etapa-1').hidden = n !== 1;
+    $('resumo-etapa').hidden = n !== 2;
+    esconderAlerta();
+    if (n === 2) {
+      $('resumo-texto').textContent = [$('nome').value.trim(), $('telefone').value, $('nascimento').value].join(' · ');
+      btn.innerHTML = 'Concordo e continuar ' + SETA;
+      btnHTML = btn.innerHTML;
+      $('dica-enviar').textContent = 'Ainda falta a etapa 3, com as perguntas da inscrição.';
+    }
+    if (!semFoco) irAoTopo();
+  }
+  function avancar() {
+    if (conferindo) return;
+    var ruim = null;
+    ['nome', 'telefone', 'nascimento'].forEach(function (id) {
+      var ok = valido($(id));
+      marcar($(id), ok);
+      if (!ok && !ruim) ruim = $(id);
+    });
+    if (ruim) { ruim.focus(); return; }
+    var b = $('btn-continuar'), original = b.innerHTML;
+    conferindo = true; b.disabled = true; b.textContent = 'Só um momento…';
+    var espera = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+    // sem resposta em 12 s, segue como pessoa nova: o sistema confere de novo quando os dados chegam
+    Promise.race([Promise.resolve(pedidoProjeto).then(conferirCadastro), espera(12000)])
+      .catch(function () { return null; })
       .then(function (res) {
-        if (res && res.ok && res.convite) { cBtn.textContent = 'Abrindo…'; location.assign(res.convite); return; }
-        // já respondeu (ou está adiante): o sistema manda só a situação, como no app
-        if (res && res.ok && res.situacao) {
-          erroContinuar('');
-          $('continuar-info').textContent = res.situacao.titulo + '. ' + res.situacao.texto;
-          $('continuar-info').hidden = false;
-          cBtn.disabled = false; cBtn.textContent = original;
+        conferindo = false; b.disabled = false; b.innerHTML = original;
+        if (!comEtapas) { // a pesquisa não tem perguntas pelo link: o formulário inteiro já está à vista
+          var proximo = $('email'); fieldDe(proximo).scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
-        erroContinuar((res && res.erro) || 'Não deu para continuar agora. Tente de novo.');
-        cBtn.disabled = false; cBtn.textContent = original;
-      })
-      .catch(function () {
-        erroContinuar('Não conseguimos falar com o sistema agora. Verifique sua internet e tente de novo.');
-        cBtn.disabled = false; cBtn.textContent = original;
+        if (res && res.ok && res.convite) return abrirPerguntas(res, $('nome').value, $('telefone').value, true);
+        if (res && res.ok && res.situacao) return concluir($('nome').value, $('telefone').value, { novo: false }, res);
+        irPara(2);
       });
-  });
+  }
+  function conferirCadastro() {
+    if (!comEtapas) return null;
+    return fetch(CONFIG.continuar, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ projeto: projetoId, telefone: $('telefone').value.replace(/\D/g, ''), nascimento: nascimentoISO($('nascimento').value) }) })
+      .then(function (r) { return r.json(); });
+  }
+  $('btn-continuar').addEventListener('click', avancar);
+  $('btn-corrigir').addEventListener('click', function () { irPara(1); });
+
+  /* Etapa 3: as perguntas são desenhadas pelo sistema (o mesmo arquivo do convite). Se não carregarem, abre o convite. */
+  function carregarPerguntas(pronto, falhou) {
+    var acabou = false, relogio = setTimeout(falha, 15000);
+    function falha() { if (!acabou) { acabou = true; clearTimeout(relogio); falhou(); } }
+    function script(src, depois) {
+      var js = document.createElement('script');
+      js.src = CONFIG.sistema + src; js.onload = depois; js.onerror = falha;
+      document.body.appendChild(js);
+    }
+    ['/assets/css/folhinhas.css', '/convite/perguntas.css'].forEach(function (x) {
+      var css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = CONFIG.sistema + x;
+      document.head.appendChild(css);
+    });
+    script('/assets/js/folhinhas.js', function () {
+      script('/convite/convite.js', function () {
+        if (acabou) return;
+        if (!window.Folhinhas || !window.ConviteDominio) return falha();
+        acabou = true; clearTimeout(relogio); pronto();
+      });
+    });
+  }
+  function abrirPerguntas(res, nome, telefone, continuou) {
+    form.hidden = true;
+    $('resumo-etapa').hidden = true;
+    esconderAlerta();
+    mostrarEtapa(3, 'Perguntas da inscrição');
+    var caixa = $('etapa-3');
+    caixa.hidden = false;
+    caixa.innerHTML = '<div class="state-msg"><span class="spinner"></span><p>Abrindo as perguntas…</p></div>';
+    irAoTopo();
+    carregarPerguntas(function () {
+      window.ConviteDominio.montar(caixa, {
+        base: CONFIG.sistema,
+        token: String(res.convite).split('/c/')[1],
+        continuou: continuou,
+        aoTerminar: function (fim) { concluir(nome, telefone, { novo: continuou ? false : res.novo, app: res.app }, fim); },
+      });
+    }, function () { location.assign(res.convite); });
+  }
+  /* O fim de verdade. fim.situacao = o texto do sistema, o mesmo do app ("Obrigado pelo interesse! …"). */
+  function concluir(nome, telefone, res, fim) {
+    $('etapas').hidden = true;
+    $('etapa-3').hidden = true;
+    sucesso(nome, res, telefone);
+    var sit = fim.situacao || {};
+    $('sucesso-titulo').textContent = fim.status === 'interessado' ? 'Inscrição completa!' : sit.titulo || 'Inscrição recebida!';
+    $('msg-sucesso').textContent = sit.texto || 'A nossa equipe avisa você se tiver uma vaga.';
+    if (fim.status === 'recusou') $('passo-avisos').hidden = true;
+    else if (!$('passo-avisos').hidden && res.novo !== false) $('msg-sucesso').textContent += '\n\n' + CHAMADA_AVISOS;
+  }
 
   /* ---------- Montagem dos dados ---------- */
   function dados() {
@@ -471,6 +559,7 @@
   /* ---------- Envio ---------- */
   var btn = $('btn-enviar');
   var btnHTML = btn.innerHTML;
+  var btnOriginal = btnHTML;
   var UA = navigator.userAgent || '';
   var IPHONE = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
   var CELULAR = IPHONE || /android|mobi/i.test(UA);
@@ -510,7 +599,7 @@
     res = res || {};
     form.hidden = true;
     $('banner-projeto').hidden = true;
-    $('continuar').hidden = true;
+    $('quem-somos').hidden = true; // o "recebida" fica logo no alto, sem nada antes
     esconderAlerta();
     var primeiro = (nome || '').split(' ')[0] || '';
     var msg = $('msg-sucesso');
@@ -545,9 +634,7 @@
     }
     if (res.convite) {
       $('link-convite').href = res.convite;
-      if (res.comQuestionario === true) {
-        $('rotulo-convite').textContent = 'Responder as perguntas (parte 2)';
-      } else if (res.porTelefone) {
+      if (res.porTelefone) {
         $('rotulo-convite').textContent = 'Informar as datas';
         $('icone-convite').setAttribute('href', '../assets/img/icons.svg#i-calendar');
       }
@@ -562,14 +649,14 @@
     s.hidden = false;
     $('card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     s.focus({ preventScroll: true });
-    // "link com o questionário": os dados já foram gravados; abre direto as perguntas (parte 2), sem mais um clique.
-    // A tela acima fica de reserva, com o botão "Responder as perguntas (parte 2)", se a página não abrir.
-    if (res.comQuestionario === true && res.convite) location.assign(res.convite);
   }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (etapa === 1) { avancar(); return; } // Enter no teclado
     esconderAlerta();
+    // na etapa 2 o botão já diz "Concordo e continuar": o toque vale pela caixinha
+    if (etapa === 2) $('consentimento').checked = true;
     var d = dados();
     if (d.website) { sucesso(d.nome); return; } // robô de spam: finge que deu certo
 
@@ -601,7 +688,10 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res || !res.ok) { var erro = new Error((res && res.erro) || 'Falha no envio'); erro.doSistema = !!(res && res.erro); throw erro; }
-        sucesso(d.nome, res, d.telefone);
+        // faltam as perguntas: nada de "recebido" ainda, elas abrem aqui mesmo
+        if (res.comQuestionario === true && res.convite) abrirPerguntas(res, d.nome, d.telefone, false);
+        else if (res.comQuestionario === true && res.situacao) concluir(d.nome, d.telefone, { novo: res.novo }, res);
+        else sucesso(d.nome, res, d.telefone);
       })
       .catch(function (e) {
         // o sistema disse o que falta (ex.: "Marque pelo menos uma data"): mostra a frase dele
@@ -680,6 +770,7 @@
 
   function aplicarFormulario(def) {
     if (!def || !def.secoes) return;
+    ultimoFormulario = def;
     var foco = document.activeElement;
     var ids = {};
     def.secoes.forEach(function (s) { s.itens.forEach(function (q) { ids[q.id] = true; }); });
@@ -713,6 +804,7 @@
       fs.hidden = !tem;
       if (tem) { n++; var num = fs.querySelector('legend .num'); if (num) num.textContent = n; }
     });
+    if (comEtapas) camposDaEtapa1();
     numerarDatas();
     form.querySelectorAll('input, select').forEach(apply);
     atualizarCondicionais();
