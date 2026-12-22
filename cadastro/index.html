@@ -220,30 +220,23 @@
                 </select>
                 <span class="error-msg"></span>
               </div>
-              <div class="field span-2" data-bloco="profissao" data-principal role="radiogroup" aria-labelledby="lbl-prof">
-                <span class="field-label" id="lbl-prof">Profissão / ocupação</span>
+              <div class="field span-2" data-bloco="situacao_trabalho" data-principal role="radiogroup" aria-labelledby="lbl-sit">
+                <span class="field-label" id="lbl-sit">Hoje você está…</span>
                 <div class="choices">
-                  <label class="choice"><input type="radio" name="profissao" value="Vendedor(a)" required data-msg="Selecione uma opção."><span>Vendedor(a)</span></label>
-                  <label class="choice"><input type="radio" name="profissao" value="Autônomo(a)"><span>Autônomo(a)</span></label>
-                  <label class="choice"><input type="radio" name="profissao" value="__outra"><span>Outra</span></label>
+                  <label class="choice"><input type="radio" name="situacao_trabalho" value="Trabalhando" required data-msg="Selecione uma opção."><span>Trabalhando</span></label>
+                  <label class="choice"><input type="radio" name="situacao_trabalho" value="Sem trabalho no momento"><span>Sem trabalho no momento</span></label>
+                  <label class="choice"><input type="radio" name="situacao_trabalho" value="Aposentado(a)"><span>Aposentado(a)</span></label>
+                  <label class="choice"><input type="radio" name="situacao_trabalho" value="Estudante"><span>Estudante</span></label>
+                  <label class="choice"><input type="radio" name="situacao_trabalho" value="Do lar"><span>Do lar</span></label>
                 </div>
                 <span class="error-msg"></span>
               </div>
-              <div class="field span-2 reveal-box" data-bloco="profissao" data-show-if="profissao=Vendedor(a)">
-                <label for="vendedor_o_que">O que você vende?</label>
-                <input class="input" id="vendedor_o_que" name="vendedor_o_que" type="text" required
-                       placeholder="Ex.: roupas, cosméticos, carros, seguros, alimentos" data-msg="Conte o que você vende.">
-                <span class="error-msg"></span>
-              </div>
-              <div class="field span-2 reveal-box" data-bloco="profissao" data-show-if="profissao=Autônomo(a)">
-                <label for="autonomo_o_que">O que você faz como autônomo(a)?</label>
-                <input class="input" id="autonomo_o_que" name="autonomo_o_que" type="text" required
-                       placeholder="Ex.: eletricista, manicure, motorista de aplicativo, confeiteira" data-msg="Conte o que você faz.">
-                <span class="error-msg"></span>
-              </div>
-              <div class="field span-2 reveal-box" data-bloco="profissao" data-show-if="profissao=__outra">
-                <label for="profissao_outra">Qual é a sua profissão?</label>
-                <input class="input" id="profissao_outra" name="profissao_outra" type="text" required data-msg="Escreva sua profissão.">
+              <div class="field span-2" data-bloco="profissao" data-principal>
+                <label for="profissao">Qual é a sua profissão?</label>
+                <p class="hint" id="profissao-ajuda">Se está sem trabalho ou aposentado(a), escreva a profissão que tinha.</p>
+                <input class="input" id="profissao" name="profissao" type="text" list="lista-profissoes" maxlength="120"
+                       autocomplete="organization-title" aria-describedby="profissao-ajuda" required data-msg="Escreva sua profissão.">
+                <datalist id="lista-profissoes"></datalist>
                 <span class="error-msg"></span>
               </div>
             </div>

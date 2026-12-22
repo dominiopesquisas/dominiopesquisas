@@ -531,8 +531,8 @@
       cor_raca: g('cor_raca'),
       religiao: outro('religiao', '__outra', 'religiao_outra'),
       escolaridade: g('escolaridade'),
-      profissao: outro('profissao', '__outra', 'profissao_outra'),
-      profissao_detalhe: g('vendedor_o_que') || g('autonomo_o_que'),
+      situacao_trabalho: g('situacao_trabalho'),
+      profissao: g('profissao'),
       estado: uf,
       cidade: moraEm,
       bairro: g('bairro') === '__outro' ? g('bairro_outro') : (g('bairro') || g('bairro_texto')),
@@ -824,6 +824,25 @@
     });
     return saida;
   }
+
+  /* autocompletar da profissão: as profissões que outras pessoas já escreveram (aprovadas pela equipe).
+     Se o sistema não responder, o campo continua livre, sem sugestões. */
+  function carregarProfissoes() {
+    var lista = $('lista-profissoes');
+    if (!lista || !window.fetch) return;
+    var url = CONFIG.profissoes || ((CONFIG.sistema || SISTEMA_PADRAO) + '/api/publico/profissoes');
+    fetch(url)
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok || !Array.isArray(res.profissoes)) return;
+        var frag = document.createDocumentFragment();
+        res.profissoes.forEach(function (n) { if (typeof n === 'string' && n) frag.appendChild(el('option', { value: n })); });
+        lista.textContent = '';
+        lista.appendChild(frag);
+      })
+      .catch(function () { /* sem sugestões */ });
+  }
+  carregarProfissoes();
 
   function carregarFormulario() {
     var usar = function (def) { try { if (def && def.versao !== versaoAplicada) aplicarFormulario(def); } catch (e) { /* fica o formulário de sempre */ } };
