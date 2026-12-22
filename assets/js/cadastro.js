@@ -48,23 +48,24 @@
     sel.innerHTML = html;
   }
 
-  /* ---------- Cidades do IBGE ---------- */
+  /* ---------- Cidades (lista oficial do IBGE guardada no próprio site: assets/cidades/<UF>.json, já em ordem;
+     vem de sistema/src/municipios.json, atualizada por sistema/scripts/baixar-municipios.mjs) ---------- */
   var cacheCidades = {};
   function carregarCidades(uf) {
     if (cacheCidades[uf]) return Promise.resolve(cacheCidades[uf]);
     var ctrl = 'AbortController' in window ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
-    return fetch('https://servicodados.ibge.gov.br/api/v1/localidades/estados/' + uf + '/municipios', ctrl ? { signal: ctrl.signal } : {})
+    return fetch('../assets/cidades/' + uf + '.json?v=2026-12-22', ctrl ? { signal: ctrl.signal } : {})
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (lista) {
-        var nomes = lista.map(function (m) { return m.nome; }).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+      .then(function (nomes) {
+        if (!Array.isArray(nomes) || !nomes.length) throw new Error('lista vazia');
         cacheCidades[uf] = nomes;
         return nomes;
       })
       .finally(function () { clearTimeout(timer); });
   }
 
-  /** Liga um combo de Estado a um combo de Cidade (com campo de texto reserva se o IBGE falhar). */
+  /** Liga um combo de Estado a um combo de Cidade (com campo de texto reserva se a lista não vier). */
   function cascata(estadoSel, cidadeSel, cidadeTxt, aoMudarCidade) {
     var token = 0;
     var field = cidadeSel.closest('.field');
@@ -94,7 +95,7 @@
         setActive(cidadeSel, true); setActive(cidadeTxt, false);
       }).catch(function () {
         if (meu !== token) return;
-        // Sem conexão com o IBGE: deixa a pessoa digitar a cidade.
+        // Lista não veio (sem internet): deixa a pessoa digitar a cidade.
         setActive(cidadeSel, false); setActive(cidadeTxt, true);
         modo(true);
         cidadeTxt.placeholder = 'Digite o nome da cidade';
